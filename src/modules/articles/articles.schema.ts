@@ -18,11 +18,7 @@ export const articleInputSchema = z.object({
     .refine(isRealDate, "Огноо буруу байна"),
   tag: z.string().trim().min(1, "Ангилал сонгоно уу").max(80),
   source: z.string().trim().max(200),
-  sourceUrl: z
-    .string()
-    .trim()
-    .max(2000)
-    .refine((value) => value === "" || z.string().url().safeParse(value).success, "Эх сурвалжийн холбоос буруу байна"),
+  sourceUrl: z.string().trim().max(2000),
   desc: z.string().trim().min(1, "Товч тайлбар хоосон байж болохгүй").max(2000),
   body: z
     .array(z.string().trim().min(1, "Мэдээний агуулга хоосон байж болохгүй"))
