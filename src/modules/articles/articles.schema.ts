@@ -17,8 +17,12 @@ export const articleInputSchema = z.object({
     .regex(datePattern, "Огноо YYYY.MM.DD хэлбэртэй байна")
     .refine(isRealDate, "Огноо буруу байна"),
   tag: z.string().trim().min(1, "Ангилал сонгоно уу").max(80),
-  source: z.string().trim().min(1, "Эх сурвалж хоосон байж болохгүй").max(200),
-  sourceUrl: z.string().trim().url("Эх сурвалжийн холбоос буруу байна").max(2000),
+  source: z.string().trim().max(200),
+  sourceUrl: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine((value) => value === "" || z.string().url().safeParse(value).success, "Эх сурвалжийн холбоос буруу байна"),
   desc: z.string().trim().min(1, "Товч тайлбар хоосон байж болохгүй").max(2000),
   body: z
     .array(z.string().trim().min(1, "Мэдээний агуулга хоосон байж болохгүй"))
