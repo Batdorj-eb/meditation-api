@@ -30,6 +30,13 @@ export const articleInputSchema = z.object({
     .min(1, "Зураг оруулна уу")
     .max(500)
     .refine((value) => /^\/(media|uploads)\/[A-Za-z0-9._-]+$/.test(value), "Зургийн зам буруу байна"),
+  video: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((value) => value === "" || /^\/uploads\/[A-Za-z0-9._-]+$/.test(value), "Видеоны зам буруу байна")
+    .optional()
+    .default(""),
 });
 
 export const listQuerySchema = z.object({

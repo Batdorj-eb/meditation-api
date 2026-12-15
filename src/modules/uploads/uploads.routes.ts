@@ -5,6 +5,8 @@ import { Router } from "express";
 import multer from "multer";
 import { asyncHandler } from "../../http/asyncHandler";
 import { HttpError } from "../../http/errors";
+import { requireAuth } from "../auth/requireAuth";
+import { prepareVideo } from "./compress";
 import { uploadsDir } from "./storage";
 
 const extensions: Record<string, string> = {
@@ -53,10 +55,70 @@ async function hasImageSignature(filePath: string) {
   }
 }
 
+const videoTypes: Record<string, string> = {
+  "video/mp4": ".mp4",
+  "video/webm": ".webm",
+  "video/quicktime": ".mov",
+};
+
+const videoUpload = multer({
+  storage: multer.diskStorage({
+    destination: uploadsDir,
+    filename(_req, file, callback) {
+      const fromName = path.extname(file.originalname).toLowerCase();
+      const extension = videoTypes[file.mimetype] || (fromName === ".m4v" ? ".mp4" : fromName);
+      callback(null, `${randomUUID()}${extension}`);
+    },
+  }),
+  limits: { fileSize: 80 * 1024 * 1024, files: 1 },
+  fileFilter(_req, file, callback) {
+    const extension = path.extname(file.originalname).toLowerCase();
+    const known = Boolean(videoTypes[file.mimetype]) || [".mp4", ".webm", ".mov", ".m4v"].includes(extension);
+    if (!known) {
+      callback(new HttpError(400, "Зөвхөн MP4, WEBM, MOV видео оруулна"));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+function looksLikeVideo(bytes: Buffer) {
+  if (bytes.length < 12) return false;
+  if (bytes.subarray(4, 8).toString("ascii") === "ftyp") return true;
+  return bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+}
+
 export const uploadsRouter = Router();
 
 uploadsRouter.post(
+  "/video",
+  requireAuth,
+  videoUpload.single("video"),
+  asyncHandler(async (req, res) => {
+    const file = req.file;
+    if (!file) throw new HttpError(400, "Видео оруулна уу");
+    const handle = await open(file.path, "r");
+    let valid = false;
+    try {
+      const bytes = Buffer.alloc(12);
+      await handle.read(bytes, 0, 12, 0);
+      valid = looksLikeVideo(bytes);
+    } finally {
+      await handle.close();
+    }
+    if (!valid) {
+      await unlink(file.path).catch(() => undefined);
+      throw new HttpError(400, "Видеоны файл буруу байна");
+    }
+    const stored = await prepareVideo(file.path);
+    res.status(201).json({ data: { path: stored } });
+  }),
+);
+
+
+uploadsRouter.post(
   "/",
+  requireAuth,
   upload.single("file"),
   asyncHandler(async (req, res) => {
     const file = req.file;

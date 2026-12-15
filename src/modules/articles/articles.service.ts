@@ -14,6 +14,7 @@ export type Article = {
   desc: string;
   body: string[];
   image: string;
+  video: string;
 };
 
 type ArticleRow = {
@@ -26,9 +27,10 @@ type ArticleRow = {
   summary: string;
   body: string[];
   image: string;
+  video: string | null;
 };
 
-const columns = `a.id, a.title, a.published_on, c.name AS tag, a.source, a.source_url, a.summary, a.body, a.image`;
+const columns = `a.id, a.title, a.published_on, c.name AS tag, a.source, a.source_url, a.summary, a.body, a.image, a.video`;
 const fromArticles = `FROM articles a JOIN categories c ON c.id = a.category_id`;
 
 async function categoryId(name: string) {
@@ -58,6 +60,7 @@ function toArticle(row: ArticleRow): Article {
     desc: row.summary,
     body: row.body,
     image: row.image,
+    video: row.video ?? "",
   };
 }
 
@@ -97,10 +100,10 @@ export async function getArticle(id: number) {
 export async function createArticle(input: ArticleInput) {
   const category = await categoryId(input.tag);
   const result = await pool.query<{ id: number }>(
-    `INSERT INTO articles (title, published_on, category_id, source, source_url, summary, body, image)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO articles (title, published_on, category_id, source, source_url, summary, body, image, video)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id`,
-    [input.title, toIsoDate(input.date), category, input.source, input.sourceUrl, input.desc, input.body, input.image],
+    [input.title, toIsoDate(input.date), category, input.source, input.sourceUrl, input.desc, input.body, input.image, input.video || null],
   );
   return getArticle(result.rows[0].id);
 }
@@ -110,12 +113,13 @@ export async function updateArticle(id: number, input: ArticleInput) {
   const category = await categoryId(input.tag);
   const result = await pool.query(
     `UPDATE articles
-     SET title = $2, published_on = $3, category_id = $4, source = $5, source_url = $6, summary = $7, body = $8, image = $9
+     SET title = $2, published_on = $3, category_id = $4, source = $5, source_url = $6, summary = $7, body = $8, image = $9, video = $10
      WHERE id = $1`,
-    [id, input.title, toIsoDate(input.date), category, input.source, input.sourceUrl, input.desc, input.body, input.image],
+    [id, input.title, toIsoDate(input.date), category, input.source, input.sourceUrl, input.desc, input.body, input.image, input.video || null],
   );
   if (!result.rowCount) throw notFound();
   if (current.image !== input.image) removeStoredUpload(current.image);
+  if (current.video !== input.video) removeStoredUpload(current.video);
   return getArticle(id);
 }
 
@@ -124,4 +128,5 @@ export async function deleteArticle(id: number) {
   const result = await pool.query("DELETE FROM articles WHERE id = $1", [id]);
   if (!result.rowCount) throw notFound();
   removeStoredUpload(current.image);
+  if (current.video) removeStoredUpload(current.video);
 }

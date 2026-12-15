@@ -20,7 +20,8 @@ export function errorHandler(error: unknown, _req: Request, res: Response, _next
   }
 
   if (error instanceof MulterError) {
-    const message = error.code === "LIMIT_FILE_SIZE" ? "Зураг 5 МБ-аас бага байна" : "Зураг хуулж чадсангүй";
+    const tooBig = error.code === "LIMIT_FILE_SIZE";
+    const message = tooBig ? (error.field === "video" ? "Видео 80 МБ-аас бага байна" : "Зураг 5 МБ-аас бага байна") : "Файл хуулж чадсангүй";
     res.status(400).json({ error: message });
     return;
   }
