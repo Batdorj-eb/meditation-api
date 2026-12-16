@@ -5,6 +5,7 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { articlesRouter } from "./modules/articles/articles.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { categoriesRouter } from "./modules/categories/categories.routes";
+import { menusRouter } from "./modules/menus/menus.routes";
 import { uploadsDir } from "./modules/uploads/storage";
 import { uploadsRouter } from "./modules/uploads/uploads.routes";
 import { usersRouter } from "./modules/users/users.routes";
@@ -22,6 +23,7 @@ app.get("/health", (_req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/categories", categoriesRouter);
+app.use("/api/menus", menusRouter);
 app.use("/api/uploads", uploadsRouter);
 app.use("/api/articles", articlesRouter);
 
